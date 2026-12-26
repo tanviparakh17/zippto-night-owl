@@ -16,24 +16,33 @@ def load():
 full = load()
 st.title("🦉 Zippto Night Owl")
 st.markdown("#### Verdict: night orders **lose money**, and free delivery makes it worse.")
-st.caption("Headline numbers: all cities since launch. Filters apply to the sections below.")
 since = full[full.week >= "2026-09-28"]
 night = since[since.period == "Night"]
-day_m = since[since.period == "Day"].margin.mean()
-for c, (label, value) in zip(st.columns(3), [
-        ("Night margin per order", f"−₹{abs(night.margin.mean()):.2f}"),
-        ("Day margin per order", f"₹{day_m:.2f}"),
-        ("Night loss in 8 weeks", f"−₹{abs(night.margin.sum())/1e5:.2f} lakh")]):
-    c.metric(label, value, border=True)
-
+head = st.container()
 df = full
 st.sidebar.header("Filters")
+picks = {}
 for col, label in [("city", "City"), ("hour_band", "Hour band"), ("week", "Week starting"),
                    ("experiment_group", "Experiment group")]:
     pick = st.sidebar.multiselect(label, sorted(full[col].unique()), placeholder="All")
+    picks[col] = pick
     if pick:
         df = df[df[col].isin(pick)]
 st.sidebar.caption("Night delivery launched 28 Sep 2026. Margin includes night store cost; refunds are not deducted.")
+
+h = since
+for col in ["city", "week", "experiment_group"]:
+    if picks[col]:
+        h = h[h[col].isin(picks[col])]
+hn, hd = h[h.period == "Night"], h[h.period == "Day"]
+money = lambda v: f"{'−' if v < 0 else ''}₹{abs(v):.2f}"
+with head:
+    st.caption("Headline numbers since launch. They follow the City, Week and Experiment group filters.")
+    for c, (label, value) in zip(st.columns(3), [
+            ("Night margin per order", money(hn.margin.mean()) if len(hn) else "No data"),
+            ("Day margin per order", money(hd.margin.mean()) if len(hd) else "No data"),
+            ("Total night margin", money(hn.margin.sum()/1e5) + " lakh" if len(hn) else "No data")]):
+        c.metric(label, value, border=True)
 
 def summary(d, by):
     t = d.groupby(by).agg(orders=("gmv", "size"), gmv=("gmv", "sum"), aov=("gmv", "mean"),
