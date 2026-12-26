@@ -16,6 +16,7 @@ def load():
 full = load()
 st.title("🦉 Zippto Night Owl")
 st.markdown("#### Verdict: night orders **lose money**, and free delivery makes it worse.")
+st.caption("Headline numbers: all cities since launch. Filters apply to the sections below.")
 since = full[full.week >= "2026-09-28"]
 night = since[since.period == "Night"]
 day_m = since[since.period == "Day"].margin.mean()
